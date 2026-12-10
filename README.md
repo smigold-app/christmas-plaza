@@ -87,6 +87,8 @@ npm start
 - 기본 눈사람 / 산타 / 루돌프 / 엘프 / 진저브레드 / **카리나 산타**
   (레드 벨벳 미니 원피스 + 화이트 퍼 트리밍 + 리본 포인트 산타햇 + 퍼 롱부츠 + 긴 생머리)
 - 입장 화면 또는 👕 패널에서 실시간 변경, 다른 사람에게도 즉시 반영
+- 👕 패널 상단 **닉네임 변경** 입력창: 현재 닉네임이 채워져 있고, Enter 또는 `변경` 버튼으로
+  광장 안에서 바로 바꿉니다(1~16자·공백 없이). 내 이름표·`localStorage`·다른 사람 화면에 즉시 반영
 - 선물 상자에서 **황금 산타모자 · 반짝이 오라 · 루돌프 코** 획득
 
 ### 🎄 나만의 트리
@@ -139,7 +141,7 @@ npm start
 | GET | `/api/tree/:id` | 트리 하나 조회(공유 링크) |
 | GET | `/api/wishes?room=` | 소원 목록 |
 | POST | `/api/wishes` | 소원 달기 |
-| WS | `/ws?room=` | `hello, move, throw, hit, dance, say, tree, wish, ping` |
+| WS | `/ws?room=` | `hello, move, rename, throw, hit, dance, say, tree, wish, ping` |
 
 ## 6. 구조
 
@@ -178,5 +180,8 @@ christmas-plaza/
 - `node server.js` 기동 후 `GET /` **200**, `/css/style.css` **200**, `/js/main.js` **200**,
   `/vendor/three.module.js` **200**, SPA 폴백 **200**
 - WebSocket/REST: 입장·퇴장·이동·코스튬·제스처·소원·트리 동기화 **23개 항목 전부 통과**
+- 닉네임 변경: `rename`(t/type 두 형식)·`player_renamed` 브로드캐스트·공백 제거·1~16자 제한·
+  빈 이름 무시·0.8초 레이트 리밋·다른 방 격리 **17개 항목 통과**, 헤드리스 브라우저 UI/이름표 갱신
+  **14개 항목 통과**
 - Headless Chrome(WebGL) 로딩: 6개 코스튬·게이지·패널·포토존·썰매·이벤트 렌더 확인
 - 모든 JS `node --check` 통과

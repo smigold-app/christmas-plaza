@@ -541,6 +541,30 @@ export function makeNameTag(name, { mine = false } = {}) {
   return sprite;
 }
 
+/**
+ * Redraw an avatar's nickname tag with a new name.
+ * The tag sprite lives on the outer player group (so it survives costume
+ * swaps); we keep `avatar.nameTag` pointing at it and put the fresh sprite
+ * back in the same place, retiring the old one.
+ */
+export function setAvatarName(avatar, newName, { mine = false } = {}) {
+  if (!avatar) return null;
+  const label = String(newName || '').trim() || (mine ? '나' : '눈사람');
+  const previous = avatar.nameTag || null;
+  const tag = makeNameTag(label, { mine });
+  if (previous) {
+    tag.position.copy(previous.position);
+    tag.visible = previous.visible;
+    if (previous.parent) {
+      previous.parent.add(tag);
+      previous.parent.remove(previous);
+    }
+    disposeSprite(previous);
+  }
+  avatar.nameTag = tag;
+  return tag;
+}
+
 /** Speech bubble above the head. */
 export function makeBubble(text) {
   const sprite = makeTextSprite(text, {

@@ -111,6 +111,9 @@ export class Network {
       case 'hit':
         this.handlers.onHit?.(msg);
         break;
+      case 'player_renamed':
+        this.handlers.onPlayerRenamed?.(msg.id, msg.name);
+        break;
       case 'tree_saved':
         this.handlers.onTreeSaved?.(msg.tree);
         break;
@@ -160,6 +163,11 @@ export class Network {
 
   sendWish(text) {
     this._raw({ t: 'wish', text });
+  }
+
+  sendRename(name) {
+    if (this._hello) this._hello.name = name;
+    this._raw({ t: 'rename', name });
   }
 
   sendTree(tree) {

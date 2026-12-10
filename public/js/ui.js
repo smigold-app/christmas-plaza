@@ -297,6 +297,25 @@ export class PlazaUI {
       });
       list.appendChild(btn);
     });
+
+    const input = $('#renameInput');
+    const submit = () => {
+      const raw = input ? input.value : '';
+      this.cb.onRename?.(raw);
+    };
+    $('#renameBtn')?.addEventListener('click', submit);
+    input?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submit();
+      }
+    });
+  }
+
+  /** Keep the rename field showing the nickname in use right now. */
+  setNickname(name) {
+    const input = $('#renameInput');
+    if (input && name) input.value = name;
   }
 
   setCostume(id) {

@@ -8,7 +8,7 @@ import {
   buildAvatar,
   disposeAvatar,
   animateAvatar,
-  makeNameTag,
+  setAvatarName,
   makeBubble,
   applyCosmetic,
   updateCosmetics,
@@ -156,7 +156,10 @@ class Player {
     this.avatar = buildAvatar(id);
     this.group.add(this.avatar.group);
     this.costume = this.avatar.costume;
-    if (this.nameTag) this.nameTag.position.y = this.avatar.height + 0.58;
+    if (this.nameTag) {
+      this.nameTag.position.y = this.avatar.height + 0.58;
+      this.avatar.nameTag = this.nameTag;
+    }
     this.avatar.cosmetics = new Set();
     for (const c of this.cosmetics) applyCosmetic(this.avatar, c);
     if (this.snowHat > 0) attachSnowmanHat(this.avatar);
@@ -165,13 +168,11 @@ class Player {
 
   setName(name) {
     this.name = name;
-    if (this.nameTag) {
-      this.group.remove(this.nameTag);
-      disposeSprite(this.nameTag);
-    }
-    this.nameTag = makeNameTag(name || '나', { mine: true });
-    this.nameTag.position.y = this.avatar.height + 0.58;
-    this.group.add(this.nameTag);
+    const tag = setAvatarName(this.avatar, name || '나', { mine: true });
+    if (!tag) return;
+    tag.position.y = this.avatar.height + 0.58;
+    if (!tag.parent) this.group.add(tag);
+    this.nameTag = tag;
   }
 
   get position() {
@@ -464,12 +465,20 @@ class RemotePlayer {
     this.group.add(this.avatar.group);
     scene.add(this.group);
 
-    this.nameTag = makeNameTag(this.name);
-    this.nameTag.position.y = this.avatar.height + 0.58;
-    this.group.add(this.nameTag);
+    this.nameTag = null;
+    this.setName(this.name);
 
     this.bubble = null;
     this.bubbleLife = 0;
+  }
+
+  setName(name) {
+    this.name = name || '눈사람';
+    const tag = setAvatarName(this.avatar, this.name);
+    if (!tag) return;
+    tag.position.y = this.avatar.height + 0.58;
+    if (!tag.parent) this.group.add(tag);
+    this.nameTag = tag;
   }
 
   setCostume(id) {
@@ -479,7 +488,10 @@ class RemotePlayer {
     disposeAvatar(this.avatar);
     this.avatar = buildAvatar(id);
     this.group.add(this.avatar.group);
-    this.nameTag.position.y = this.avatar.height + 0.58;
+    if (this.nameTag) {
+      this.nameTag.position.y = this.avatar.height + 0.58;
+      this.avatar.nameTag = this.nameTag;
+    }
   }
 
   applyState(msg) {
@@ -1021,6 +1033,7 @@ ui = new PlazaUI({
   onPanelOpen: (name) => {
     audio.click();
     if (name === 'tree') enterDecorateMode();
+    if (name === 'costume') ui.setNickname(playerName);
     if (name === 'wish') {
       ui.renderWishes(wishNotes.wishes);
     }
@@ -1053,6 +1066,7 @@ ui = new PlazaUI({
     updateGauge();
   },
   onWishSend: (text) => sendWish(text),
+  onRename: (rawName) => renamePlayer(rawName),
   onAdventOpen: (day) => openAdventDay(day),
   onAdventPick: (item) => {
     ui.setOrnament(item);
@@ -1156,6 +1170,19 @@ net = new Network({
     const remote = remotePlayers.get(msg.id);
     if (remote) remote.hit(msg.power || 0.6);
   },
+  onPlayerRenamed: (id, name) => {
+    if (!name) return;
+    if (net && id === net.id) {
+      // Server's canonical name (also catches a rename made from another tab).
+      playerName = name;
+      player.setName(name);
+      localStorage.setItem(LOCAL_NAME_KEY, name);
+      ui.setNickname(name);
+      return;
+    }
+    const remote = remotePlayers.get(id);
+    if (remote) remote.setName(name);
+  },
   onDance: (msg) => triggerGroupDance(msg.x, msg.z),
   onWish: (wish) => {
     if (!wish) return;
@@ -1208,6 +1235,7 @@ function enterPlaza({ name, room: newRoom, costume }) {
   localStorage.setItem(LOCAL_NAME_KEY, name);
   localStorage.setItem(LOCAL_COSTUME_KEY, costume);
   ui.setCostume(costume);
+  ui.setNickname(name);
   ui.hideEntry();
 
   audio.init().then(() => {
@@ -1229,6 +1257,41 @@ function enterPlaza({ name, room: newRoom, costume }) {
     if (entered) ui.hint('가까이 가면 눈사람들이 인사해요 ☃️ · 대왕 트리에 소원 쪽지를 달아 보세요', 6000);
   }, 10000);
   setTimeout(() => announceLighting(), 2500);
+}
+
+/** 1~16자, 공백 없는 닉네임으로 정리한다(서버 cleanName과 같은 규칙). */
+function cleanNickname(raw) {
+  return String(raw || '')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/\s+/g, '')
+    .slice(0, 16);
+}
+
+/** 광장 안에서 닉네임을 바꾸고, 내 이름표·저장값·서버에 모두 반영한다. */
+function renamePlayer(rawName) {
+  if (!entered) {
+    ui.toast('광장에 들어간 뒤에 닉네임을 바꿀 수 있어요.');
+    return false;
+  }
+  const name = cleanNickname(rawName);
+  if (!name) {
+    ui.toast('닉네임을 1~16자로 입력해 주세요. (공백은 쓸 수 없어요)');
+    return false;
+  }
+  if (name === playerName) {
+    ui.toast('지금 쓰고 있는 닉네임이에요.');
+    ui.setNickname(name);
+    return false;
+  }
+
+  playerName = name;
+  player.setName(name);
+  localStorage.setItem(LOCAL_NAME_KEY, name);
+  ui.setNickname(name);
+  if (net && net.connected) net.sendRename(name);
+  ui.toast(`닉네임을 "${name}"(으)로 바꿨어요 ✏️`, { type: 'good' });
+  audio.bell();
+  return true;
 }
 
 function doGesture(gesture) {

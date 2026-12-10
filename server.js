@@ -37,6 +37,20 @@ function clampStr(value, max) {
   return value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 }
 
+const NAME_MAX = 16;
+const RENAME_MIN_INTERVAL_MS = 800;
+
+/**
+ * Nicknames changed in the plaza: 1~16 characters, whitespace stripped.
+ * Falls back to the previous name when nothing usable is left.
+ */
+function cleanName(value, fallback) {
+  const cleaned = clampStr(value, NAME_MAX)
+    .replace(/\s+/g, '')
+    .slice(0, NAME_MAX);
+  return cleaned || fallback || '익명의 눈사람';
+}
+
 function num(value, min, max, fallback) {
   const n = typeof value === 'number' ? value : parseFloat(value);
   if (!Number.isFinite(n)) return fallback;
@@ -391,6 +405,7 @@ wss.on('connection', (socket, req) => {
     joined: false,
     lastMove: 0,
     lastSay: 0,
+    lastRename: 0,
     alive: true,
   };
 
@@ -411,9 +426,11 @@ wss.on('connection', (socket, req) => {
     } catch (err) {
       return;
     }
-    if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
+    if (!msg || typeof msg !== 'object') return;
+    const type = typeof msg.t === 'string' ? msg.t : typeof msg.type === 'string' ? msg.type : '';
+    if (!type) return;
 
-    switch (msg.t) {
+    switch (type) {
       case 'hello': {
         if (client.joined) return;
         client.name = clampStr(msg.name, LIMITS.name) || '익명의 눈사람';
@@ -448,6 +465,24 @@ wss.on('connection', (socket, req) => {
           },
           client.id
         );
+        break;
+      }
+      case 'rename': {
+        if (!client.joined) return;
+        const now = Date.now();
+        if (now - client.lastRename < RENAME_MIN_INTERVAL_MS) return;
+        client.lastRename = now;
+        const name = cleanName(msg.name, client.name);
+        if (!name) return;
+        client.name = name;
+        // Broadcast to everyone including the sender so every screen shows
+        // the canonical name the server accepted.
+        broadcast(roomOf(client), {
+          t: 'player_renamed',
+          type: 'player_renamed',
+          id: client.id,
+          name: client.name,
+        });
         break;
       }
       case 'say': {

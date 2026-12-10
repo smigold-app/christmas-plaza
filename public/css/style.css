@@ -1193,6 +1193,44 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* costume list */
+.rename-box {
+  margin-bottom: 15px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.rename-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.rename-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+.rename-row button {
+  flex: 0 0 auto;
+  padding: 0 17px;
+  border: none;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #ffd479, #ffb347);
+  color: #2a1c07;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.15s;
+}
+.rename-row button:hover {
+  filter: brightness(1.06);
+}
+.rename-row button:active {
+  transform: scale(0.98);
+}
+.rename-box .tiny {
+  margin-top: 8px;
+}
+
 .costume-list {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
