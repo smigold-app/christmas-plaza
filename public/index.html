@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a1026" />
+    <meta
+      name="description"
+      content="대왕 트리 앞 눈 덮인 광장에서 눈사람 친구들과 걷고, 코스튬을 갈아입고, 나만의 크리스마스 트리를 꾸며 보세요."
+    />
+    <title>✨ 소원 성취 · 개운 대왕 트리 광장</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="3D 크리스마스 광장"></canvas>
+
+    <!-- 로딩 -->
+    <div id="loading">
+      <div class="load-tree">🎄</div>
+      <div class="load-bar"><i></i></div>
+      <p id="loadText">광장을 짓는 중…</p>
+    </div>
+
+    <!-- 입장 -->
+    <div id="entry" class="overlay">
+      <div class="entry-card">
+        <p class="eyebrow">GRAND HYATT STYLE · WISH PLAZA</p>
+        <h1>✨ 소원 성취<br />개운 대왕 트리 광장</h1>
+        <p class="sub">
+          그랜드 하얏트 감성 · 돈복과 행운이 터지는<br />
+          크리스마스 광장
+        </p>
+        <p class="entry-guide">
+          닉네임을 적고 광장에 들어와 소원을 빌어 보세요!<br />
+          <b>100명이 모이면 대왕 트리가 쓰러지며 모두의 소원이 이루어집니다.</b>
+        </p>
+
+        <label for="nickname">닉네임</label>
+        <input id="nickname" maxlength="16" placeholder="포근한 눈사람" autocomplete="off" />
+
+        <label>코스튬</label>
+        <div id="entryCostumes" class="costume-grid"></div>
+
+        <label for="roomInput">광장 이름</label>
+        <input id="roomInput" maxlength="20" value="square" autocomplete="off" />
+        <p class="tiny">같은 이름을 쓰면 친구와 같은 광장에서 만나요.</p>
+
+        <button id="enterBtn" class="primary">광장 들어가기</button>
+
+        <p class="hint">
+          이동 <b>바닥 클릭</b> · <b>WASD</b> &nbsp;|&nbsp; 시점 <b>드래그</b> &nbsp;|&nbsp; 줌
+          <b>스크롤·핀치</b>
+        </p>
+      </div>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="topbar">
+        <div class="badges">
+          <div class="badge" title="현재 광장">
+            <span class="dot"></span><span id="roomLabel">square</span>
+          </div>
+          <div class="badge" title="함께 있는 사람">
+            👥 <b id="peopleCount">1</b>
+          </div>
+          <div class="badge badge-tree" title="광장의 트리" id="treeCountBadge">
+            🎄 <b id="treeCount">0</b>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button data-panel="sound" aria-label="사운드">🎵</button>
+          <button data-panel="costume" aria-label="코스튬">👕</button>
+          <button data-panel="tree" aria-label="내 트리">🎄</button>
+          <button data-panel="wish" aria-label="소원 쪽지">💌</button>
+          <button data-panel="advent" aria-label="어드벤트 캘린더">🎁</button>
+          <button id="photoBtn" aria-label="포토존">📸</button>
+          <button id="lightBtn" aria-label="대왕 트리 점등식">✨</button>
+          <button id="shareBtn" aria-label="공유">🔗</button>
+          <button data-panel="help" aria-label="도움말">?</button>
+        </div>
+      </div>
+
+      <div id="treeGauge" class="tree-gauge">
+        <div class="gauge-head">
+          <span class="gauge-label"
+            >🎄 대왕 트리 소원 성취까지 <b id="gaugeCount">0</b> / <span id="gaugeNeed">100</span>명</span
+          >
+          <button id="gaugeSummon" class="mini" title="테스트용 NPC 100명 소환/해제">테스트 NPC</button>
+        </div>
+        <div class="gauge-bar"><i id="gaugeFill"></i></div>
+        <p class="gauge-msg" id="gaugeMsg">트리 주변에 100명이 모이면 소원이 이루어져요</p>
+      </div>
+
+      <div id="actionBar">
+        <button data-gesture="wave"><b>1</b><i>👋</i><em>인사</em></button>
+        <button data-gesture="dance"><b>2</b><i>💃</i><em>춤</em></button>
+        <button data-gesture="throw"><b>3</b><i>❄️</i><em>눈싸움</em></button>
+        <button data-gesture="jump"><b>4</b><i>⤴</i><em>점프</em></button>
+        <button data-gesture="snowball"><b>5</b><i>⛄</i><em>눈덩이</em></button>
+        <button data-gesture="sleigh"><b>6</b><i>🛷</i><em>썰매</em></button>
+      </div>
+
+      <button id="contextAction" class="context-action hidden">☕ 핫초코 만들기</button>
+      <button id="rideExit" class="ride-exit hidden">🛷 내려가기</button>
+      <div id="flash" class="flash"></div>
+
+      <div id="joystick" aria-hidden="true"><i></i></div>
+
+      <div id="bubbleLayer"></div>
+      <div id="toastLayer"></div>
+      <div id="hintLayer"></div>
+    </div>
+
+    <!-- 사운드 패널 -->
+    <section id="panel-sound" class="panel" data-title="사운드 믹서">
+      <header>
+        <h2>🎵 사운드 믹서</h2>
+        <button class="close" data-close aria-label="닫기">✕</button>
+      </header>
+      <div class="panel-body">
+        <div class="mix">
+          <label>마스터 <output id="out-master">70%</output></label>
+          <input type="range" id="vol-master" min="0" max="100" value="70" />
+          <label>겨울 환경음 <output id="out-ambient">60%</output></label>
+          <input type="range" id="vol-ambient" min="0" max="100" value="60" />
+          <label>캐럴 <output id="out-music">55%</output></label>
+          <input type="range" id="vol-music" min="0" max="100" value="55" />
+          <label>효과음 <output id="out-sfx">65%</output></label>
+          <input type="range" id="vol-sfx" min="0" max="100" value="65" />
+        </div>
+        <div class="carols">
+          <p class="section-label">캐럴 연주</p>
+          <div id="carolList" class="chips"></div>
+          <button id="carolStop" class="ghost">⏹ 그만 듣기</button>
+        </div>
+        <p class="tiny">
+          모든 소리는 브라우저에서 직접 합성합니다. 오디오 파일을 내려받지 않아요.
+        </p>
+      </div>
+    </section>
+
+    <!-- 코스튬 패널 -->
+    <section id="panel-costume" class="panel" data-title="코스튬">
+      <header>
+        <h2>👕 코스튬 플레이</h2>
+        <button class="close" data-close aria-label="닫기">✕</button>
+      </header>
+      <div class="panel-body">
+        <div id="costumeList" class="costume-list"></div>
+        <p class="tiny">바꾸면 광장의 다른 사람에게도 바로 보여요.</p>
+      </div>
+    </section>
+
+    <!-- 내 트리 패널 -->
+    <section id="panel-tree" class="panel panel-wide" data-title="내 트리">
+      <header>
+        <h2>🎄 내 트리 꾸미기</h2>
+        <button class="close" data-close aria-label="닫기">✕</button>
+      </header>
+      <div class="panel-body">
+        <div class="tabs" id="treeTabs">
+          <button data-tab="look" class="on">트리</button>
+          <button data-tab="lights">전구</button>
+          <button data-tab="ornaments">장식</button>
+          <button data-tab="topper">꼭대기</button>
+          <button data-tab="name">이름표</button>
+        </div>
+
+        <div class="tab-body" data-tab-body="look">
+          <p class="section-label">트리 종류</p>
+          <div id="styleList" class="swatches big"></div>
+          <p class="tiny">색을 고르면 광장의 내 자리 트리가 바로 바뀌어요.</p>
+        </div>
+
+        <div class="tab-body hidden" data-tab-body="lights">
+          <p class="section-label">전구 색</p>
+          <div id="paletteList" class="swatches"></div>
+          <p class="section-label">깜빡임</p>
+          <div id="patternList" class="chips"></div>
+          <label class="range-label">속도 <output id="out-speed">1.0x</output></label>
+          <input type="range" id="lightSpeed" min="20" max="300" value="100" />
+        </div>
+
+        <div class="tab-body hidden" data-tab-body="ornaments">
+          <p class="section-label">장식 고르기 <span id="ornCount" class="count">0</span></p>
+          <div id="ornamentKindList" class="chips"></div>
+          <div id="ornamentColorList" class="swatches small"></div>
+          <p class="decor-tip" id="decorTip">
+            트리 위 <b>점선 동그라미</b>를 눌러 장식을 달아 보세요. 단 장식을 다시 누르면 빠져요.
+          </p>
+          <div class="row">
+            <button id="autoDecorate" class="ghost">✨ 자동으로 채우기</button>
+            <button id="clearOrnaments" class="ghost">🧹 모두 빼기</button>
+          </div>
+        </div>
+
+        <div class="tab-body hidden" data-tab-body="topper">
+          <p class="section-label">꼭대기 장식</p>
+          <div id="topperList" class="topper-grid"></div>
+        </div>
+
+        <div class="tab-body hidden" data-tab-body="name">
+          <label class="range-label" for="treeOwner">트리 주인 이름</label>
+          <input id="treeOwner" maxlength="16" placeholder="내 이름" />
+          <label class="range-label" for="treeMessage">한 줄 메시지</label>
+          <textarea id="treeMessage" maxlength="100" rows="3" placeholder="메리 크리스마스! 🎄"></textarea>
+          <div class="row">
+            <button id="saveTree" class="primary small">저장하기</button>
+            <button id="shareTree" class="ghost">🔗 이 트리 링크 복사</button>
+          </div>
+        </div>
+      </div>
+      <footer class="panel-footer">
+        <button id="treeDone" class="primary small">저장하고 돌아가기</button>
+        <span id="treeStatus" class="tiny">자동 저장돼요</span>
+      </footer>
+    </section>
+
+    <!-- 소원 쪽지 -->
+    <section id="panel-wish" class="panel" data-title="소원 쪽지">
+      <header>
+        <h2>💌 대왕 트리 소원 쪽지</h2>
+        <button class="close" data-close aria-label="닫기">✕</button>
+      </header>
+      <div class="panel-body">
+        <p class="tiny">익명으로 한 줄 소원을 달면 트리에 쪽지가 걸려요. 다른 사람 소원도 읽어 보세요.</p>
+        <div id="wishChips" class="wish-chips"></div>
+        <textarea id="wishInput" maxlength="80" rows="2" placeholder="이루고 싶은 소원 한 줄"></textarea>
+        <div class="row">
+          <button id="wishSend" class="primary small">💌 쪽지 달기</button>
+        </div>
+        <p class="section-label">광장의 소원들 <span id="wishCount" class="count">0</span></p>
+        <div id="wishList" class="wish-list"></div>
+      </div>
+    </section>
+
+    <!-- 어드벤트 캘린더 -->
+    <section id="panel-advent" class="panel panel-wide" data-title="어드벤트 캘린더">
+      <header>
+        <h2>🎁 어드벤트 캘린더</h2>
+        <button class="close" data-close aria-label="닫기">✕</button>
+      </header>
+      <div class="panel-body">
+        <p class="tiny">12월 1일부터 25일까지, 오늘까지의 문을 열어 특별 오너먼트를 모아 보세요.</p>
+        <div id="adventGrid" class="advent-grid"></div>
+        <p class="section-label">모은 오너먼트 <span id="adventCount" class="count">0</span></p>
+        <div id="adventCollection" class="chips"></div>
+        <p class="tiny">모은 오너먼트를 누르면 트리 꾸미기 도구로 바로 쓸 수 있어요.</p>
+      </div>
+    </section>
+
+    <!-- 도움말 -->
+    <section id="panel-help" class="panel" data-title="도움말">
+      <header>
+        <h2>❓ 이렇게 놀아요</h2>
+        <button class="close" data-close aria-label="닫기">✕</button>
+      </header>
+      <div class="panel-body">
+        <ul class="keys">
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 방향키로 걷기</li>
+          <li>바닥을 <b>클릭·터치</b>하면 그곳으로 걸어가요</li>
+          <li>화면을 <b>드래그</b>하면 시점 회전, <b>스크롤·핀치</b>로 줌</li>
+          <li><kbd>1</kbd> 인사 · <kbd>2</kbd> 춤 · <kbd>3</kbd> 눈싸움 · <kbd>4</kbd> 점프</li>
+          <li><kbd>C</kbd> 코스튬 · <kbd>T</kbd> 내 트리 · <kbd>M</kbd> 사운드</li>
+          <li>가까이 가면 눈사람들이 인사해요. 트리 앞에서 메시지를 읽어 보세요.</li>
+        </ul>
+        <p class="tiny">
+          광장 주소를 친구에게 보내면 같은 방에서 만나요. 트리는 서버에 저장되어 누구나 구경할
+          수 있어요.
+        </p>
+      </div>
+    </section>
+
+    <!-- 100명 소원 성취 축복 카드 -->
+    <div id="blessing" class="blessing hidden">
+      <button class="blessing-close" id="blessingClose" aria-label="닫기">✕</button>
+      <p class="blessing-eyebrow">100 WISHES · GRAND HYATT STYLE</p>
+      <h2>🎉 100명의 기운이 모여<br />소원이 성취됐어요!</h2>
+      <p class="blessing-fortune-label">오늘의 개운 운세</p>
+      <p class="blessing-fortune" id="blessingFortune"></p>
+      <p class="blessing-hint">대왕 트리가 다시 솟아오르면, 빌었던 소원을 한 번 더 마음에 새겨 보세요.</p>
+    </div>
+
+    <!-- 트리 포커스 카드 -->
+    <div id="treeCard" class="tree-card hidden">
+      <button class="close" id="treeCardClose" aria-label="닫기">✕</button>
+      <p class="tree-card-owner" id="treeCardOwner">눈사람님의 트리</p>
+      <p class="tree-card-msg" id="treeCardMsg"></p>
+      <button id="treeCardDecorate" class="primary small">이 자리에서 내 트리 꾸미기</button>
+    </div>
+
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>

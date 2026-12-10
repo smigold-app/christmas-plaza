@@ -1,0 +1,19 @@
+{
+  "name": "christmas-plaza",
+  "version": "1.0.0",
+  "private": true,
+  "description": "산타 광장 — 대왕 트리 앞 3D 크리스마스 가상공간 (Three.js + WebSocket)",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}
